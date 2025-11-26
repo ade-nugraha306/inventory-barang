@@ -1,8 +1,6 @@
-import tkinter as tk
 import mysql.connector
-import pandas as pd
-from mysql.connector import DatabaseError, Error, connect
-from tkinter import ttk, messagebox, filedialog
+from mysql.connector import Error
+from tkinter import messagebox
 
 db_config = {
     "host": "localhost",
@@ -13,6 +11,7 @@ db_config = {
 
 def koneksi(create_db_missing=True):
     try:
+        # konek ke server dulu (tanpa nama DB)
         konek = mysql.connector.connect(
             host=db_config["host"],
             user=db_config["user"],
@@ -26,6 +25,7 @@ def koneksi(create_db_missing=True):
                 cur.close()
                 konek.close()
 
+        # koneksi ke database utama
         konek = mysql.connector.connect(**db_config)
         return konek
 
@@ -131,13 +131,17 @@ def init_db():
         konek.close()
 
 def simpandata(data):
+    """
+    data = (kode, nama, satuan)
+    """
     konek = koneksi()
     if not konek:
         return False
 
     try:
         cur = konek.cursor()
-        sql = """INSERT INTO databarang (kode, nama, satuan, aktif, hapus) VALUES (%s, %s, %s, 1, 0)"""
+        sql = """INSERT INTO databarang (kode, nama, satuan, aktif, hapus) 
+                 VALUES (%s, %s, %s, 1, 0)"""
         cur.execute(sql, data)
 
         sql_stock = """INSERT INTO stock (kode, jumlah) VALUES (%s, 0)"""
@@ -147,4 +151,10 @@ def simpandata(data):
         return True
 
     except Error as e:
-        messagebox("Terjadi kesalahan saat menyimpan data", f"Database Error: {e}")
+        messagebox.showerror(
+            "Terjadi kesalahan saat menyimpan data", f"Database Error: {e}"
+        )
+        return False
+    finally:
+        if konek:
+            konek.close()
