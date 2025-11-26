@@ -3,13 +3,7 @@ import mysql.connector
 import pandas as pd
 from mysql.connector import DatabaseError, Error, connect
 from tkinter import ttk, messagebox, filedialog
-
-db_config = {
-    "host": "localhost",
-    "user": "root",
-    "password": "",
-    "database": "dbsUAS5D",
-}
+from configDB import db_config
 
 def koneksi(create_db_missing=True):
     try:
@@ -378,6 +372,7 @@ class Aplikasi5D:
         # Var
         self.var_kode_harga = tk.StringVar()
         self.var_harga_jual = tk.StringVar()
+        self.var_harga_beli = tk.StringVar()
 
         # Label & Input
         tk.Label(frame_harga, text="Pilih Barang", font=("Times New Roman", 12)).grid(row=0, column=0, padx=5, pady=5, sticky="w")
@@ -395,14 +390,19 @@ class Aplikasi5D:
         frame_table = tk.Frame(self.main_frame, bg="#fff")
         frame_table.pack(fill="both", expand=True, padx=20, pady=10)
 
-        kolom = ("kode", "nama", "harga_jual")
+        kolom = ("kode", "nama", "harga_beli", "harga_jual")
         self.tree_harga = ttk.Treeview(frame_table, columns=kolom, show="headings")
+
         self.tree_harga.heading("kode", text="Kode Barang")
         self.tree_harga.heading("nama", text="Nama Barang")
+        self.tree_harga.heading("harga_beli", text="Harga Beli (Rp)")
         self.tree_harga.heading("harga_jual", text="Harga Jual (Rp)")
+
         self.tree_harga.column("kode", width=150)
         self.tree_harga.column("nama", width=250)
+        self.tree_harga.column("harga_beli", width=150, anchor="center")
         self.tree_harga.column("harga_jual", width=150, anchor="center")
+
         self.tree_harga.pack(fill="both", expand=True)
 
         # load data awal
@@ -483,10 +483,12 @@ class Aplikasi5D:
         try:
             cur = konek.cursor()
             cur.execute("""
-                SELECT d.kode, d.nama, IFNULL(h.harga_jual, 0)
+                SELECT d.kode, d.nama, 
+                    IFNULL(h.harga_beli, 0), 
+                    IFNULL(h.harga_jual, 0)
                 FROM databarang d
-                LEFT JOIN harga h ON d.kode=h.kode
-                WHERE d.hapus=0 AND d.aktif=1
+                LEFT JOIN harga h ON d.kode = h.kode
+                WHERE d.hapus = 0 AND d.aktif = 1
             """)
             hasil = cur.fetchall()
             for item in self.tree_harga.get_children():
@@ -843,76 +845,157 @@ class Aplikasi5D:
 
     def penjualan(self):
         self.clear_frame()
-        # === FORM INPUT PENJUALAN ===
+
         tk.Label(
             self.main_frame,
             text="Transaksi Penjualan Barang",
-            font=("Times New Roman", 16, "bold"),
+            font=("Times New Roman", 18, "bold"),
             bg="#f4cccc"
         ).pack(pady=10, fill="x")
 
-        frame_jual = tk.Frame(self.main_frame, bg="#fff", bd=2, relief="ridge")
-        frame_jual.pack(padx=20, pady=10, ipadx=10, ipady=10)
+        # =============== MASTER FORM PENJUALAN ===============
+        frame_master = tk.Frame(self.main_frame, bg="#fff", bd=2, relief="ridge")
+        frame_master.pack(padx=20, pady=10, fill="x")
 
-        # Variabel
-        self.var_nota = tk.StringVar()
-        self.var_tanggal = tk.StringVar()
-        self.var_kode_barang = tk.StringVar()
-        self.var_jumlah_barang = tk.StringVar()
-        self.var_harga_jual = tk.StringVar()
+        self.var_nota_master = tk.StringVar()
+        self.var_tanggal_jual = tk.StringVar()
+        self.var_total_jual = tk.StringVar(value="0")
 
-        tk.Label(frame_jual, text="Nota").grid(row=0, column=0, padx=5, pady=5, sticky="w")
-        tk.Entry(frame_jual, width=20, textvariable=self.var_nota).grid(row=0, column=1, padx=5, pady=5)
+        tk.Label(frame_master, text="Nota").grid(row=0, column=0, padx=5, pady=5, sticky="w")
+        tk.Entry(frame_master, width=20, textvariable=self.var_nota_master).grid(row=0, column=1, padx=5, pady=5)
 
-        tk.Label(frame_jual, text="Tanggal (YYYY-MM-DD)").grid(row=1, column=0, padx=5, pady=5, sticky="w")
-        tk.Entry(frame_jual, width=20, textvariable=self.var_tanggal).grid(row=1, column=1, padx=5, pady=5)
+        tk.Label(frame_master, text="Tanggal (YYYY-MM-DD)").grid(row=1, column=0, padx=5, pady=5, sticky="w")
+        tk.Entry(frame_master, width=20, textvariable=self.var_tanggal_jual).grid(row=1, column=1, padx=5, pady=5)
 
-        tk.Label(frame_jual, text="Pilih Barang").grid(row=2, column=0, padx=5, pady=5, sticky="w")
-        self.cmb_kode_barang = ttk.Combobox(frame_jual, width=25, textvariable=self.var_kode_barang, state="readonly")
-        self.cmb_kode_barang.grid(row=2, column=1, padx=5, pady=5)
-        self.load_barang_penjualan()
+        tk.Label(frame_master, text="Grand Total (Rp)").grid(row=2, column=0, padx=5, pady=5, sticky="w")
+        tk.Entry(frame_master, width=20, textvariable=self.var_total_jual,
+                state="readonly").grid(row=2, column=1, padx=5, pady=5)
 
-        tk.Label(frame_jual, text="Jumlah Jual").grid(row=3, column=0, padx=5, pady=5, sticky="w")
-        tk.Entry(frame_jual, width=10, textvariable=self.var_jumlah_barang).grid(row=3, column=1, padx=5, pady=5, sticky="w")
-
-        tk.Label(frame_jual, text="Harga Jual (Rp)").grid(row=4, column=0, padx=5, pady=5, sticky="w")
-        tk.Entry(frame_jual, width=15, textvariable=self.var_harga_jual).grid(row=4, column=1, padx=5, pady=5, sticky="w")
-
-        # === PERBAIKAN TOMBOL - Menggunakan Frame Terpisah ===
-        btn_frame = tk.Frame(frame_jual, bg="#fff")
-        btn_frame.grid(row=5, column=0, columnspan=2, pady=10)
-        
         tk.Button(
-            btn_frame, 
-            text="Simpan Penjualan", 
-            width=15, 
-            bg="#a8d08d", 
-            command=self.simpan_penjualan
-        ).pack(side="left", padx=5)
-        
+            frame_master, text="Buat Nota", width=12, bg="#a8d08d",
+            command=self.aktifkan_detail_penjualan
+        ).grid(row=3, column=1, pady=10, sticky="w")
+
         tk.Button(
-            btn_frame, 
-            text="Batal", 
-            width=12, 
-            bg="#f4b084", 
+            frame_master, text="Batal", width=12, bg="#f4b084",
             command=self.clear_frame
-        ).pack(side="left", padx=5)
+        ).grid(row=3, column=1, padx=120, pady=10, sticky="w")
 
-        # === TABEL RIWAYAT PENJUALAN ===
+
+        # =============== DETAIL INPUT =================
+        self.frame_detail_jual = tk.Frame(self.main_frame, bg="#fff", bd=2, relief="ridge")
+        self.frame_detail_jual.pack(padx=20, pady=10, fill="x")
+
+        self.var_nota_detail = tk.StringVar()
+        self.var_kode_jual = tk.StringVar()
+        self.var_nama_jual = tk.StringVar()
+        self.var_jumlah_jual = tk.StringVar()
+        self.var_harga_jual = tk.StringVar()
+        self.var_total_item_jual = tk.StringVar()
+
+        tk.Label(self.frame_detail_jual, text="Nota").grid(row=0, column=0, padx=5, pady=5)
+        self.entry_nota_detail = tk.Entry(
+            self.frame_detail_jual, width=20,
+            textvariable=self.var_nota_detail, state="readonly"
+        )
+        self.entry_nota_detail.grid(row=0, column=1, padx=5, pady=5)
+
+        tk.Label(self.frame_detail_jual, text="Kode").grid(row=0, column=2, padx=5, pady=5)
+        self.cmb_jual = ttk.Combobox(
+            self.frame_detail_jual, width=18,
+            textvariable=self.var_kode_jual, state="readonly"
+        )
+        self.cmb_jual.grid(row=0, column=3, padx=5, pady=5)
+        self.cmb_jual.bind("<<ComboboxSelected>>", self.on_pilih_barang_jual)
+
+        tk.Label(self.frame_detail_jual, text="Nama").grid(row=0, column=4, padx=5, pady=5)
+        tk.Entry(self.frame_detail_jual, width=20,
+                textvariable=self.var_nama_jual,
+                state="readonly").grid(row=0, column=5, padx=5, pady=5)
+
+        tk.Label(self.frame_detail_jual, text="Jumlah").grid(row=1, column=0, padx=5, pady=5)
+        ent_jumlah = tk.Entry(self.frame_detail_jual, width=10, textvariable=self.var_jumlah_jual)
+        ent_jumlah.grid(row=1, column=1, padx=5, pady=5)
+        ent_jumlah.bind("<KeyRelease>", self.hitung_total_jual)
+
+        tk.Label(self.frame_detail_jual, text="Harga Jual").grid(row=1, column=2, padx=5, pady=5)
+        ent_harga = tk.Entry(self.frame_detail_jual, width=15, textvariable=self.var_harga_jual)
+        ent_harga.grid(row=1, column=3, padx=5, pady=5)
+        ent_harga.bind("<KeyRelease>", self.hitung_total_jual)
+
+        tk.Label(self.frame_detail_jual, text="Total").grid(row=1, column=4, padx=5, pady=5)
+        tk.Entry(self.frame_detail_jual, width=20,
+                textvariable=self.var_total_item_jual,
+                state="readonly").grid(row=1, column=5, padx=5, pady=5)
+
+        tk.Button(
+            self.frame_detail_jual, text="Tambah Item", width=12, bg="#a8d08d",
+            command=self.tambah_ke_preview_jual
+        ).grid(row=2, column=5, pady=10, sticky="w")
+
+        # =============== TABEL PREVIEW DETAIL ===============
         frame_table = tk.Frame(self.main_frame, bg="#fff")
         frame_table.pack(fill="both", expand=True, padx=20, pady=10)
 
-        kolom = ("nota", "tanggal", "kode", "jumlah", "harga_jual", "total_harga")
-        self.tree_penjualan = ttk.Treeview(frame_table, columns=kolom, show="headings")
+        kolom = ("nota", "kode", "nama", "jumlah", "harga", "total")
+        self.tree_jual = ttk.Treeview(frame_table, columns=kolom, show="headings")
         for k in kolom:
-            self.tree_penjualan.heading(k, text=k.capitalize())
-            self.tree_penjualan.column(k, width=120, anchor="center")
-        self.tree_penjualan.pack(fill="both", expand=True)
+            self.tree_jual.heading(k, text=k.capitalize())
+            self.tree_jual.column(k, width=120, anchor="center")
+        self.tree_jual.pack(fill="both", expand=True)
 
-        self.load_data_penjualan()
+        # Tombol bawah tabel
+        btn_frame = tk.Frame(self.main_frame, bg="#fff")
+        btn_frame.pack(fill="x", padx=20, pady=10)
+
+        tk.Button(
+            btn_frame, text="Hapus Item", width=12, bg="#f4b084",
+            command=self.hapus_item_preview_jual
+        ).pack(side="left")
+
+        tk.Button(
+            btn_frame, text="Simpan Transaksi", width=15, bg="#6aa84f",
+            command=self.simpan_transaksi_penjualan
+        ).pack(side="right")
+
+        self.disable_detail_form_penjualan()
 
 
-    # === Load barang dengan stok tersedia ===
+    # =====================================================
+    # utility: enable/disable form detail
+    # =====================================================
+
+    def disable_detail_form_penjualan(self):
+        for child in self.frame_detail_jual.winfo_children():
+            if isinstance(child, (tk.Entry, ttk.Combobox, tk.Button)):
+                child.configure(state="disabled")
+
+    def enable_detail_form_penjualan(self):
+        for child in self.frame_detail_jual.winfo_children():
+            if isinstance(child, (tk.Entry, ttk.Combobox, tk.Button)):
+                child.configure(state="normal")
+
+        self.entry_nota_detail.configure(state="readonly")
+        self.var_nota_detail.set(self.var_nota_master.get())
+        self.load_barang_penjualan()
+
+
+    def aktifkan_detail_penjualan(self):
+        if not self.var_nota_master.get().strip():
+            messagebox.showwarning("Warning", "Masukkan nomor nota dulu!")
+            return
+
+        if not self.var_tanggal_jual.get().strip():
+            messagebox.showwarning("Warning", "Masukkan tanggal dulu!")
+            return
+
+        self.enable_detail_form_penjualan()
+
+
+    # =====================================================
+    # load barang yang punya stok + harga jual
+    # =====================================================
+
     def load_barang_penjualan(self):
         konek = koneksi()
         if not konek:
@@ -920,104 +1003,183 @@ class Aplikasi5D:
         try:
             cur = konek.cursor()
             cur.execute("""
-                SELECT d.kode, d.nama 
+                SELECT d.kode, d.nama, IFNULL(h.harga_jual, 0), s.jumlah
                 FROM databarang d
+                LEFT JOIN harga h ON d.kode = h.kode
                 JOIN stock s ON d.kode = s.kode
                 WHERE d.hapus = 0 AND d.aktif = 1 AND s.jumlah > 0
             """)
-            barang = cur.fetchall()
-            if barang:
-                self.cmb_kode_barang["values"] = [f"{row[0]} - {row[1]}" for row in barang]
-        except Error as e:
-            messagebox.showerror("Error!", f"Gagal memuat barang: {e}")
+            rows = cur.fetchall()
+
+            self.map_jual = {}
+            daftar = []
+            for kode, nama, harga, stok in rows:
+                daftar.append(f"{kode} - {nama} (stok: {stok})")
+                self.map_jual[kode] = (nama, float(harga or 0))
+
+            self.cmb_jual["values"] = daftar
         finally:
             cur.close()
             konek.close()
 
-    def simpan_penjualan(self):
-        nota = self.var_nota.get().strip()
-        tanggal = self.var_tanggal.get().strip()
-        kode = self.var_kode_barang.get().split(" - ")[0]  # fix typo .get.strip()
-        jumlah = int(self.var_jumlah_barang.get())
-        harga_jual = float(self.var_harga_jual.get())
-        total_harga = jumlah * harga_jual
 
-        if not nota or not tanggal or not kode:
-            messagebox.showwarning("Warning!", "Lengkapi semua field!")
+    # =====================================================
+    # event pilih barang
+    # =====================================================
+
+    def on_pilih_barang_jual(self, event=None):
+        kode = self.var_kode_jual.get().split(" - ")[0]
+        nama, harga = self.map_jual.get(kode, ("", 0))
+        self.var_nama_jual.set(nama)
+        self.var_harga_jual.set(str(harga))
+        self.hitung_total_jual()
+
+
+    # =====================================================
+    # hitung total per item
+    # =====================================================
+
+    def hitung_total_jual(self, event=None):
+        try:
+            j = int(self.var_jumlah_jual.get())
+            h = float(self.var_harga_jual.get())
+            self.var_total_item_jual.set(str(j * h))
+        except:
+            self.var_total_item_jual.set("")
+
+
+    # =====================================================
+    # tambah item ke preview
+    # =====================================================
+
+    def tambah_ke_preview_jual(self):
+        nota = self.var_nota_detail.get()
+        kode = self.var_kode_jual.get()
+        nama = self.var_nama_jual.get()
+        jumlah = self.var_jumlah_jual.get()
+        harga = self.var_harga_jual.get()
+        total = self.var_total_item_jual.get()
+
+        if not nota or not kode or not jumlah or not harga or not total:
+            messagebox.showwarning("Warning!", "Lengkapi data barang!")
+            return
+
+        kode = kode.split(" - ")[0]
+
+        # validasi stok available sebelum masuk preview
+        konek = koneksi()
+        cur = konek.cursor()
+        cur.execute("SELECT jumlah FROM stock WHERE kode=%s", (kode,))
+        stok = cur.fetchone()
+        cur.close()
+        konek.close()
+
+        if not stok or stok[0] < int(jumlah):
+            messagebox.showwarning("Stok Tidak Cukup", f"Stok {kode} hanya {stok[0]} unit!")
+            return
+
+        self.tree_jual.insert("", "end", values=(nota, kode, nama, jumlah, harga, total))
+
+        self.var_kode_jual.set("")
+        self.var_nama_jual.set("")
+        self.var_jumlah_jual.set("")
+        self.var_harga_jual.set("")
+        self.var_total_item_jual.set("")
+        self.cmb_jual.focus()
+
+        self.update_grand_total_penjualan()
+
+
+    # =====================================================
+    # hapus dari preview
+    # =====================================================
+
+    def hapus_item_preview_jual(self):
+        selected = self.tree_jual.selection()
+        if not selected:
+            messagebox.showwarning("Warning", "Pilih item dulu!")
+            return
+
+        for item in selected:
+            self.tree_jual.delete(item)
+
+        self.update_grand_total_penjualan()
+
+
+    # =====================================================
+    # hitung grand total nota
+    # =====================================================
+
+    def update_grand_total_penjualan(self):
+        total = 0
+        for item in self.tree_jual.get_children():
+            total += float(self.tree_jual.item(item, "values")[5])
+        self.var_total_jual.set(str(total))
+
+
+    # =====================================================
+    # SIMPAN TRANSAKSI KE DATABASE ✅
+    # =====================================================
+
+    def simpan_transaksi_penjualan(self):
+        nota = self.var_nota_master.get()
+        tanggal = self.var_tanggal_jual.get()
+        items = self.tree_jual.get_children()
+
+        if not nota or not tanggal:
+            messagebox.showwarning("Warning!", "Isi nota & tanggal dulu!")
+            return
+
+        if not items:
+            messagebox.showwarning("Warning!", "Belum ada item penjualan!")
             return
 
         konek = koneksi()
-        if not konek:
-            return
-
         try:
             cur = konek.cursor()
 
-            # cek stok dulu
-            cur.execute("SELECT jumlah FROM stock WHERE kode=%s", (kode,))
-            stok_now = cur.fetchone()
-            if not stok_now or stok_now[0] < jumlah:
-                messagebox.showwarning("Stok Tidak Cukup", f"Stok barang {kode} tidak mencukupi untuk penjualan ini!")
-                return
-
-            # buat nota baru jika belum ada
             cur.execute("SELECT nota FROM penjualan WHERE nota=%s", (nota,))
             exists = cur.fetchone()
             if not exists:
-                cur.execute(
-                    "INSERT INTO penjualan (nota, tanggal, grand_total_jual) VALUES (%s, %s, 0)",
-                    (nota, tanggal)
-                )
+                cur.execute("""
+                    INSERT INTO penjualan(nota, tanggal, grand_total_jual)
+                    VALUES (%s, %s, 0)
+                """, (nota, tanggal))
 
-            # insert detail jual
-            cur.execute("""
-                INSERT INTO detail_jual(nota, kode, jumlah, harga_jual, total_harga)
-                VALUES (%s, %s, %s, %s, %s)
-            """, (nota, kode, jumlah, harga_jual, total_harga))
+            grand_total = 0
 
-            # update total di tabel penjualan
-            cur.execute("""
-                UPDATE penjualan
-                SET grand_total_jual = (SELECT SUM(total_harga) FROM detail_jual WHERE nota = %s)
-                WHERE nota = %s
-            """, (nota, nota))
+            for item in items:
+                note, kode, nama, jumlah, harga, total = self.tree_jual.item(item, "values")
+                jumlah = int(jumlah)
+                harga = float(harga)
+                total = float(total)
 
-            # kurangi stok
-            new_stok = stok_now[0] - jumlah
-            cur.execute("UPDATE stock SET jumlah=%s WHERE kode=%s", (new_stok, kode))
+                cur.execute("SELECT jumlah FROM stock WHERE kode=%s", (kode,))
+                stok = cur.fetchone()
+                if not stok or stok[0] < jumlah:
+                    messagebox.showwarning("Stok Kurang", f"Stok {kode} hanya {stok[0]} unit!")
+                    konek.rollback()
+                    return
+
+                cur.execute("""
+                    INSERT INTO detail_jual(nota, kode, jumlah, harga_jual, total_harga)
+                    VALUES (%s, %s, %s, %s, %s)
+                """, (nota, kode, jumlah, harga, total))
+
+                grand_total += total
+
+                cur.execute("UPDATE stock SET jumlah = jumlah - %s WHERE kode=%s", (jumlah, kode))
+
+            cur.execute("UPDATE penjualan SET grand_total_jual=%s WHERE nota=%s", (grand_total, nota))
 
             konek.commit()
+            messagebox.showinfo("Sukses ✅", f"Transaksi penjualan {nota} berhasil disimpan")
 
-            messagebox.showinfo("Sukses", f"Penjualan {kode} berhasil! Stok berkurang {jumlah} unit.")
-            self.load_data_penjualan()
-            self.load_barang_penjualan()
+            self.penjualan()
 
         except Error as e:
-            messagebox.showerror("Error", f"Gagal menyimpan penjualan: {e}")
-        finally:
-            cur.close()
-            konek.close()
-
-    def load_data_penjualan(self):
-        konek = koneksi()
-        if not konek:
-            return
-        try:
-            cur = konek.cursor()
-            cur.execute("""
-                SELECT d.nota, p.tanggal, d.kode, d.jumlah, d.harga_jual, d.total_harga
-                FROM detail_jual d
-                JOIN penjualan p ON d.nota = p.nota
-                ORDER BY d.id DESC
-            """)
-            hasil = cur.fetchall()
-
-            for item in self.tree_penjualan.get_children():
-                self.tree_penjualan.delete(item)
-            for row in hasil:
-                self.tree_penjualan.insert("", "end", values=row)
-        except Error as e:
-            messagebox.showerror("Error!", f"Gagal memuat data penjualan: {e}")
+            konek.rollback()
+            messagebox.showerror("DB Error", str(e))
         finally:
             cur.close()
             konek.close()
@@ -1042,29 +1204,49 @@ class Aplikasi5D:
 
     def lapjual(self):
         self.clear_frame()
-        tk.Label(self.main_frame, text="Laporan Penjualan", font=("Times New Roman", 16, "bold"), bg="#fce5cd").pack(pady=10, fill="x")
+        tk.Label(
+            self.main_frame, text="Laporan Penjualan",
+            font=("Times New Roman", 16, "bold"), bg="#fce5cd"
+        ).pack(pady=10, fill="x")
+
         frame = tk.Frame(self.main_frame, bg="#fff")
         frame.pack(fill="both", expand=True, padx=20, pady=10)
-        kolom = ("nota", "tanggal", "grand_total_jual")
+
+        kolom = ("nota", "tanggal", "barang", "grand_total_jual")
         tree = ttk.Treeview(frame, columns=kolom, show="headings")
         for k in kolom:
             tree.heading(k, text=k.capitalize())
-            tree.column(k, width=200, anchor="center")
+            tree.column(k, width=220, anchor="center")
         tree.pack(fill="both", expand=True)
+
         data = []
         konek = koneksi()
         if not konek: return
+
         try:
             cur = konek.cursor()
-            cur.execute("SELECT nota, tanggal, grand_total_jual FROM penjualan ORDER BY id DESC")
+            cur.execute("""
+                SELECT 
+                    p.nota,
+                    p.tanggal,
+                    GROUP_CONCAT(CONCAT(d.kode, ' - ', b.nama, ' (', d.jumlah, ')') SEPARATOR ', ') AS barang,
+                    p.grand_total_jual
+                FROM penjualan p
+                JOIN detail_jual d ON p.nota = d.nota
+                JOIN databarang b ON d.kode = b.kode
+                GROUP BY p.nota, p.tanggal, p.grand_total_jual
+                ORDER BY p.id DESC
+            """)
             data = cur.fetchall()
             for row in data:
                 tree.insert("", "end", values=row)
+
         except Error as e:
             messagebox.showerror("Error!", f"Gagal memuat laporan penjualan: {e}")
         finally:
             cur.close()
             konek.close()
+
         tk.Button(
             self.main_frame,
             text="Export to CSV",
@@ -1075,16 +1257,19 @@ class Aplikasi5D:
 
     def lapbeli(self):
         self.clear_frame()
-        tk.Label(self.main_frame, text="Laporan Pembelian", font=("Times New Roman", 16, "bold"), bg="#c9daf8").pack(pady=10, fill="x")
+        tk.Label(
+            self.main_frame, text="Laporan Pembelian",
+            font=("Times New Roman", 16, "bold"), bg="#c9daf8"
+        ).pack(pady=10, fill="x")
 
         frame = tk.Frame(self.main_frame, bg="#fff")
         frame.pack(fill="both", expand=True, padx=20, pady=10)
 
-        kolom = ("faktur", "tanggal", "grand_total_beli")
+        kolom = ("faktur", "tanggal", "barang", "grand_total_beli")
         tree = ttk.Treeview(frame, columns=kolom, show="headings")
         for k in kolom:
             tree.heading(k, text=k.capitalize())
-            tree.column(k, width=200, anchor="center")
+            tree.column(k, width=220, anchor="center")
         tree.pack(fill="both", expand=True)
 
         data = []
@@ -1092,7 +1277,18 @@ class Aplikasi5D:
         if not konek: return
         try:
             cur = konek.cursor()
-            cur.execute("SELECT faktur, tanggal, grand_total_beli FROM pembelian ORDER BY id DESC")
+            cur.execute("""
+                SELECT 
+                    p.faktur,
+                    p.tanggal,
+                    GROUP_CONCAT(CONCAT(d.kode, ' - ', b.nama) SEPARATOR ', ') AS barang,
+                    p.grand_total_beli
+                FROM pembelian p
+                JOIN detail_beli d ON p.faktur = d.faktur
+                JOIN databarang b ON d.kode = b.kode
+                GROUP BY p.faktur, p.tanggal, p.grand_total_beli
+                ORDER BY p.id DESC
+            """)
             data = cur.fetchall()
             for row in data:
                 tree.insert("", "end", values=row)
@@ -1109,35 +1305,47 @@ class Aplikasi5D:
             command=lambda: self.export_to_csv(data, kolom, "laporan_pembelian.csv")
         ).pack(pady=10)
 
-
     def lapdetailjual(self):
         self.clear_frame()
-        tk.Label(self.main_frame, text="Laporan Detail Penjualan", font=("Times New Roman", 16, "bold"), bg="#f9cb9c").pack(pady=10, fill="x")
+        tk.Label(
+            self.main_frame, text="Laporan Detail Penjualan",
+            font=("Times New Roman", 16, "bold"), bg="#f9cb9c"
+        ).pack(pady=10, fill="x")
 
         frame = tk.Frame(self.main_frame, bg="#fff")
         frame.pack(fill="both", expand=True, padx=20, pady=10)
 
-        kolom = ("nota", "tanggal", "kode", "jumlah", "harga_jual", "total_harga")
+        kolom = ("nota", "tanggal", "kode", "nama", "jumlah", "harga_jual", "total_harga")
         tree = ttk.Treeview(frame, columns=kolom, show="headings")
         for k in kolom:
             tree.heading(k, text=k.capitalize())
-            tree.column(k, width=120, anchor="center")
+            tree.column(k, width=130, anchor="center")
         tree.pack(fill="both", expand=True)
 
         data = []
         konek = koneksi()
         if not konek: return
+
         try:
             cur = konek.cursor()
             cur.execute("""
-                SELECT d.nota, p.tanggal, d.kode, d.jumlah, d.harga_jual, d.total_harga
+                SELECT 
+                    d.nota,
+                    p.tanggal,
+                    d.kode,
+                    b.nama,
+                    d.jumlah,
+                    d.harga_jual,
+                    d.total_harga
                 FROM detail_jual d
                 JOIN penjualan p ON d.nota = p.nota
+                JOIN databarang b ON d.kode = b.kode
                 ORDER BY d.id DESC
             """)
             data = cur.fetchall()
             for row in data:
                 tree.insert("", "end", values=row)
+
         except Error as e:
             messagebox.showerror("Error!", f"Gagal memuat detail penjualan: {e}")
         finally:
@@ -1150,6 +1358,7 @@ class Aplikasi5D:
             bg="#b6d7a8",
             command=lambda: self.export_to_csv(data, kolom, "laporan_detail_penjualan.csv")
         ).pack(pady=10)
+
 
     def lapdetailbeli(self):
         self.clear_frame()
@@ -1171,10 +1380,11 @@ class Aplikasi5D:
         try:
             cur = konek.cursor()
             cur.execute("""
-                SELECT d.faktur, p.tanggal, d.kode, d.jumlah, d.harga_beli, d.total_harga
+                SELECT d.faktur, p.tanggal, d.kode, b.nama, d.jumlah, d.harga_beli, d.total_harga
                 FROM detail_beli d
                 JOIN pembelian p ON d.faktur = p.faktur
-                ORDER BY d.id DESC
+                JOIN databarang b ON d.kode = b.kode
+                ORDER BY d.id DESC;
             """)
             data = cur.fetchall()
             for row in data:
