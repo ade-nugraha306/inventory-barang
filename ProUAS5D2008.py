@@ -1,6 +1,5 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
-from configDB import koneksi, init_db
+from configDB import init_db
 from barangFunc import BarangFunc
 from stockFunc import StockFunc
 from hargaFunc import HargaFunc
