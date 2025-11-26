@@ -154,7 +154,7 @@ class Aplikasi5D:
     def __init__(self, root):
         self.root = root
         self.root.title("Aplikasi Inventori Barang 5D")
-        self.root.geometry("900x600")
+        self.root.geometry("1280x720")
         self.root.resizable(False, False)
 
         menubar = tk.Menu(self.root)
@@ -502,158 +502,344 @@ class Aplikasi5D:
     def pembelian(self):
         self.clear_frame()
 
-        # === FORM INPUT PEMBELIAN ===
         tk.Label(
             self.main_frame,
             text="Transaksi Pembelian Barang",
-            font=("Times New Roman", 16, "bold"),
+            font=("Times New Roman", 18, "bold"),
             bg="#d9ead3"
         ).pack(pady=10, fill="x")
 
-        frame_beli = tk.Frame(self.main_frame, bg="#fff", bd=2, relief="ridge")
-        frame_beli.pack(padx=20, pady=10, ipadx=10, ipady=10)
+        # =============== MASTER FORM PEMBELIAN ===============
+        frame_master = tk.Frame(self.main_frame, bg="#fff", bd=2, relief="ridge")
+        frame_master.pack(padx=20, pady=10, fill="x")
 
-        # Variabel
-        self.var_faktur = tk.StringVar()
-        self.var_tanggal = tk.StringVar()
-        self.var_kode_barang = tk.StringVar()
-        self.var_jumlah_barang = tk.StringVar()
-        self.var_harga_beli = tk.StringVar()
+        # Variabel master
+        self.var_faktur_master = tk.StringVar()
+        self.var_tanggal_master = tk.StringVar()
+        self.var_total_master = tk.StringVar(value="0")
 
-        tk.Label(frame_beli, text="Faktur").grid(row=0, column=0, padx=5, pady=5, sticky="w")
-        tk.Entry(frame_beli, width=20, textvariable=self.var_faktur).grid(row=0, column=1, padx=5, pady=5)
+        tk.Label(frame_master, text="Faktur").grid(row=0, column=0, padx=5, pady=5, sticky="w")
+        tk.Entry(frame_master, width=20, textvariable=self.var_faktur_master).grid(row=0, column=1, padx=5, pady=5)
 
-        tk.Label(frame_beli, text="Tanggal (YYYY-MM-DD)").grid(row=1, column=0, padx=5, pady=5, sticky="w")
-        tk.Entry(frame_beli, width=20, textvariable=self.var_tanggal).grid(row=1, column=1, padx=5, pady=5)
+        tk.Label(frame_master, text="Tanggal (YYYY-MM-DD)").grid(row=1, column=0, padx=5, pady=5, sticky="w")
+        tk.Entry(frame_master, width=20, textvariable=self.var_tanggal_master).grid(row=1, column=1, padx=5, pady=5)
 
-        tk.Label(frame_beli, text="Pilih Barang").grid(row=2, column=0, padx=5, pady=5, sticky="w")
-        self.cmb_kode_barang = ttk.Combobox(frame_beli, width=25, textvariable=self.var_kode_barang, state="readonly")
-        self.cmb_kode_barang.grid(row=2, column=1, padx=5, pady=5)
-        self.load_barang_pembelian()
+        tk.Label(frame_master, text="Grand Total (Rp)").grid(row=2, column=0, padx=5, pady=5, sticky="w")
+        tk.Entry(frame_master, width=20, textvariable=self.var_total_master,
+                state="readonly").grid(row=2, column=1, padx=5, pady=5)
 
-        tk.Label(frame_beli, text="Jumlah Beli").grid(row=3, column=0, padx=5, pady=5, sticky="w")
-        tk.Entry(frame_beli, width=10, textvariable=self.var_jumlah_barang).grid(row=3, column=1, padx=5, pady=5, sticky="w")
+        tk.Button(
+            frame_master, text="Buat Faktur", width=12, bg="#a8d08d",
+            command=self.aktifkan_detail
+        ).grid(row=3, column=1, pady=10, sticky="w")
 
-        tk.Label(frame_beli, text="Harga Beli (Rp)").grid(row=4, column=0, padx=5, pady=5, sticky="w")
-        tk.Entry(frame_beli, width=15, textvariable=self.var_harga_beli).grid(row=4, column=1, padx=5, pady=5, sticky="w")
+        tk.Button(
+            frame_master, text="Batal", width=12, bg="#f4b084",
+            command=self.clear_frame
+        ).grid(row=3, column=1, padx=120, pady=10, sticky="w")
 
-        tk.Button(frame_beli, text="Simpan Pembelian", bg="#a8d08d", command=self.simpan_pembelian).grid(row=5, column=1, padx=5, pady=10, sticky="w")
-        tk.Button(frame_beli, text="Batal", bg="#f4b084", command=self.clear_frame).grid(row=5, column=1, padx=120, pady=10, sticky="w")
+        # =============== DETAIL INPUT =================
+        self.frame_detail = tk.Frame(self.main_frame, bg="#fff", bd=2, relief="ridge")
+        self.frame_detail.pack(padx=20, pady=10, fill="x")
 
-        # Tabel Pembelian (riwayat)
+        # Variabel detail
+        self.var_faktur_detail = tk.StringVar()
+        self.var_kode_detail = tk.StringVar()
+        self.var_nama_detail = tk.StringVar()
+        self.var_jumlah_detail = tk.StringVar()
+        self.var_harga_detail = tk.StringVar()
+        self.var_total_detail = tk.StringVar()
+
+        # Faktur readonly
+        tk.Label(self.frame_detail, text="Faktur").grid(row=0, column=0, padx=5, pady=5)
+        self.entry_faktur_detail = tk.Entry(
+            self.frame_detail, width=20,
+            textvariable=self.var_faktur_detail, state="readonly"
+        )
+        self.entry_faktur_detail.grid(row=0, column=1, padx=5, pady=5)
+
+        tk.Label(self.frame_detail, text="Kode").grid(row=0, column=2, padx=5, pady=5)
+        self.cmb_detail = ttk.Combobox(
+            self.frame_detail, width=18,
+            textvariable=self.var_kode_detail, state="readonly"
+        )
+        self.cmb_detail.grid(row=0, column=3, padx=5, pady=5)
+        self.cmb_detail.bind("<<ComboboxSelected>>", self.on_pilih_barang_detail)
+
+        tk.Label(self.frame_detail, text="Nama").grid(row=0, column=4, padx=5, pady=5)
+        tk.Entry(self.frame_detail, width=20,
+                textvariable=self.var_nama_detail,
+                state="readonly").grid(row=0, column=5, padx=5, pady=5)
+
+        tk.Label(self.frame_detail, text="Jumlah").grid(row=1, column=0, padx=5, pady=5)
+        ent_jumlah = tk.Entry(self.frame_detail, width=10, textvariable=self.var_jumlah_detail)
+        ent_jumlah.grid(row=1, column=1, padx=5, pady=5)
+        ent_jumlah.bind("<KeyRelease>", self.hitung_total_detail)
+
+        tk.Label(self.frame_detail, text="Harga Beli").grid(row=1, column=2, padx=5, pady=5)
+        ent_harga = tk.Entry(self.frame_detail, width=15, textvariable=self.var_harga_detail)
+        ent_harga.grid(row=1, column=3, padx=5, pady=5)
+        ent_harga.bind("<KeyRelease>", self.hitung_total_detail)
+
+        tk.Label(self.frame_detail, text="Total").grid(row=1, column=4, padx=5, pady=5)
+        tk.Entry(self.frame_detail, width=20,
+                textvariable=self.var_total_detail,
+                state="readonly").grid(row=1, column=5, padx=5, pady=5)
+
+        tk.Button(
+            self.frame_detail, text="Tambah Data", width=12, bg="#a8d08d",
+            command=self.tambah_ke_preview
+        ).grid(row=2, column=5, pady=10, sticky="w")
+
+        # =============== TABEL PREVIEW DETAIL ===============
         frame_table = tk.Frame(self.main_frame, bg="#fff")
         frame_table.pack(fill="both", expand=True, padx=20, pady=10)
 
-        kolom = ("faktur", "tanggal", "kode", "jumlah", "harga_beli", "total_harga")
-        self.tree_pembelian = ttk.Treeview(frame_table, columns=kolom, show="headings")
+        kolom = ("faktur", "kode", "nama", "jumlah", "harga", "total")
+        self.tree_detail = ttk.Treeview(frame_table, columns=kolom, show="headings")
         for k in kolom:
-            self.tree_pembelian.heading(k, text=k.capitalize())
-            self.tree_pembelian.column(k, width=120, anchor="center")
-        self.tree_pembelian.pack(fill="both", expand=True)
+            self.tree_detail.heading(k, text=k.capitalize())
+            self.tree_detail.column(k, width=120, anchor="center")
+        self.tree_detail.pack(fill="both", expand=True)
 
-        self.load_data_pembelian()
+        # Tombol bawah tabel
+        btn_frame_bawah = tk.Frame(self.main_frame, bg="#fff")
+        btn_frame_bawah.pack(fill="x", padx=20, pady=10)
 
-    def load_barang_pembelian(self):
+        btn_hapus = tk.Button(
+            btn_frame_bawah, text="Hapus Item", width=12, bg="#f4b084",
+            command=self.hapus_item_preview
+        )
+        btn_hapus.grid(row=0, column=0, padx=10, pady=5)
+
+        btn_simpan = tk.Button(
+            btn_frame_bawah, text="Simpan Transaksi", width=15, bg="#6aa84f",
+            command=self.simpan_transaksi
+        )
+        btn_simpan.grid(row=0, column=1, padx=10, pady=5)
+
+        btn_frame_bawah.grid_columnconfigure(0, weight=1)
+        btn_frame_bawah.grid_columnconfigure(1, weight=1)
+
+        # matikan form detail dulu
+        self.disable_detail_form()
+
+    def aktifkan_detail(self):
+        if not self.var_faktur_master.get().strip():
+            messagebox.showwarning("Warning", "Masukkan nomor faktur dulu!")
+            return
+
+        if not self.var_tanggal_master.get().strip():
+            messagebox.showwarning("Warning", "Masukkan tanggal dulu!")
+            return
+
+        self.enable_detail_form()
+
+
+    def simpan_transaksi(self):
+        faktur = self.var_faktur_master.get().strip()
+        tanggal = self.var_tanggal_master.get().strip()
+        items = self.tree_detail.get_children()
+
+        if not faktur or not tanggal:
+            messagebox.showwarning("Warning!", "Isi faktur & tanggal dulu!")
+            return
+
+        if not items:
+            messagebox.showwarning("Warning!", "Tidak ada detail pembelian!")
+            return
+
         konek = koneksi()
         if not konek:
+            messagebox.showerror("Error", "Gagal koneksi database!")
             return
-        try:
-            cur = konek.cursor()
-            cur.execute("SELECT kode, nama FROM databarang WHERE hapus=0 AND aktif=1")
-            barang = cur.fetchall()
-            if barang:
-                self.cmb_kode_barang["values"] = [f"{row[0]} - {row[1]}" for row in barang]
-        except Error as e:
-            messagebox.showerror("Error!", f"Gagal memuat barang: {e}")
-        finally:
-            cur.close()
-            konek.close()
-
-    def simpan_pembelian(self):
-        faktur = self.var_faktur.get().strip()
-        tanggal = self.var_tanggal.get().strip()
-        kode = self.var_kode_barang.get().split(" - ")[0]
-        jumlah = int(self.var_jumlah_barang.get())
-        harga_beli = float(self.var_harga_beli.get())
-        total_harga = jumlah * harga_beli
-
-        if not faktur or not tanggal or not kode:
-            messagebox.showwarning("Warning!", "Lengkapi semua field!")
-            return
-
-        konek = koneksi()
-        if not konek:
-            return
-
+            
         try:
             cur = konek.cursor()
 
-            # buat faktur baru jika belum ada
+            # Cek apakah faktur sudah ada
             cur.execute("SELECT faktur FROM pembelian WHERE faktur=%s", (faktur,))
             exists = cur.fetchone()
-            if not exists:
-                cur.execute(
-                    "INSERT INTO pembelian (faktur, tanggal, grand_total_beli) VALUES (%s, %s, 0)",
-                    (faktur, tanggal)
-                )
-
-            # insert detail beli
+            
+            if exists:
+                messagebox.showwarning("Warning!", f"Faktur {faktur} sudah ada! Gunakan nomor faktur lain.")
+                return
+            
+            # Insert header pembelian
             cur.execute("""
-                INSERT INTO detail_beli(faktur, kode, jumlah, harga_beli, total_harga)
-                VALUES (%s, %s, %s, %s, %s)
-            """, (faktur, kode, jumlah, harga_beli, total_harga))
+                INSERT INTO pembelian(faktur, tanggal, grand_total_beli)
+                VALUES (%s, %s, 0)
+            """, (faktur, tanggal))
 
-            # update total di tabel pembelian
+            grand_total = 0
+
+            # Insert semua detail
+            for item in items:
+                fak, kode, nama, jumlah, harga, total = self.tree_detail.item(item, "values")
+                jumlah = int(jumlah)
+                harga = float(harga)
+                total = float(total)
+
+                # Insert detail pembelian
+                cur.execute("""
+                    INSERT INTO detail_beli(faktur, kode, jumlah, harga_beli, total_harga)
+                    VALUES (%s, %s, %s, %s, %s)
+                """, (faktur, kode, jumlah, harga, total))
+
+                grand_total += total
+
+                # Update stok
+                cur.execute("SELECT jumlah FROM stock WHERE kode=%s", (kode,))
+                stok = cur.fetchone()
+                if stok:
+                    new_stock = stok[0] + jumlah
+                    cur.execute("UPDATE stock SET jumlah=%s WHERE kode=%s", (new_stock, kode))
+                else:
+                    cur.execute("INSERT INTO stock(kode, jumlah) VALUES (%s, %s)", (kode, jumlah))
+
+                # Update harga beli terakhir di tabel harga
+                cur.execute("SELECT id FROM harga WHERE kode=%s", (kode,))
+                harga_exists = cur.fetchone()
+                if harga_exists:
+                    cur.execute("UPDATE harga SET harga_beli=%s WHERE kode=%s", (harga, kode))
+                else:
+                    cur.execute("INSERT INTO harga(kode, harga_beli, harga_jual) VALUES (%s, %s, 0)", (kode, harga))
+
+            # Update grand total di header
             cur.execute("""
-                UPDATE pembelian
-                SET grand_total_beli = (SELECT SUM(total_harga) FROM detail_beli WHERE faktur = %s)
-                WHERE faktur = %s
-            """, (faktur, faktur))
-
-            # update stok
-            cur.execute("SELECT jumlah FROM stock WHERE kode=%s", (kode,))
-            stok_now = cur.fetchone()
-            if stok_now:
-                new_stok = stok_now[0] + jumlah
-                cur.execute("UPDATE stock SET jumlah=%s WHERE kode=%s", (new_stok, kode))
-            else:
-                cur.execute("INSERT INTO stock(kode, jumlah) VALUES (%s, %s)", (kode, jumlah))
+                UPDATE pembelian SET grand_total_beli=%s WHERE faktur=%s
+            """, (grand_total, faktur))
 
             konek.commit()
+            messagebox.showinfo("Sukses ✅", f"Transaksi pembelian {faktur} berhasil disimpan!\nTotal: Rp {grand_total:,.2f}")
 
-            messagebox.showinfo("Sukses", f"Pembelian {kode} berhasil! Stok bertambah {jumlah} unit.")
-            self.load_data_pembelian()
+            # Reset UI
+            self.pembelian()
 
         except Error as e:
-            messagebox.showerror("Error", f"Gagal menyimpan pembelian: {e}")
+            konek.rollback()
+            messagebox.showerror("DB Error", f"Gagal menyimpan transaksi:\n{str(e)}")
         finally:
-            cur.close()
-            konek.close()
+            if cur:
+                cur.close()
+            if konek:
+                konek.close()
 
-    def load_data_pembelian(self):
+
+    def disable_detail_form(self):
+        # nonaktifkan input detail (dipanggil sebelum faktur dibuat)
+        for child in self.frame_detail.winfo_children():
+            if isinstance(child, (tk.Entry, ttk.Combobox, tk.Button)):
+                child.configure(state="disabled")
+
+    def enable_detail_form(self):
+        for child in self.frame_detail.winfo_children():
+            if isinstance(child, (tk.Entry, ttk.Combobox, tk.Button)):
+                child.configure(state="normal")
+
+        # Faktur detail tetap readonly
+        self.entry_faktur_detail.configure(state="readonly")
+
+        # Set faktur dari master
+        self.var_faktur_detail.set(self.var_faktur_master.get())
+
+        # Setelah aktif, load combobox barang
+        self.load_barang_detail()
+
+
+    def tambah_ke_preview(self):
+        faktur = self.var_faktur_detail.get()
+        kode = self.var_kode_detail.get()
+        nama = self.var_nama_detail.get()
+        jumlah = self.var_jumlah_detail.get()
+        harga = self.var_harga_detail.get()
+        total = self.var_total_detail.get()
+
+        if not faktur or not kode or not jumlah or not harga or not total:
+            messagebox.showwarning("Warning!", "Lengkapi data detail pembelian!")
+            return
+
+        kode = kode.split(" - ")[0]
+
+        self.tree_detail.insert("", "end", values=(faktur, kode, nama, jumlah, harga, total))
+
+        # reset input
+        self.var_kode_detail.set("")
+        self.var_nama_detail.set("")
+        self.var_jumlah_detail.set("")
+        self.var_harga_detail.set("")
+        self.var_total_detail.set("")
+        self.cmb_detail.focus()
+
+        self.update_grand_total()
+
+    def update_grand_total(self):
+        total = 0
+        for item in self.tree_detail.get_children():
+            row = self.tree_detail.item(item, "values")
+            total += float(row[5])
+        self.var_total_master.set(str(total))
+
+
+    def hapus_item_preview(self):
+        selected = self.tree_detail.selection()
+        if not selected:
+            messagebox.showwarning("Warning", "Pilih item dahulu!")
+            return
+
+        for item in selected:
+            self.tree_detail.delete(item)
+
+        self.update_grand_total()
+
+
+    def load_barang_detail(self):
         konek = koneksi()
         if not konek:
             return
+
         try:
             cur = konek.cursor()
             cur.execute("""
-                SELECT d.faktur, p.tanggal, d.kode, d.jumlah, d.harga_beli, d.total_harga
-                FROM detail_beli d
-                JOIN pembelian p ON d.faktur = p.faktur
-                ORDER BY d.id DESC
+                SELECT d.kode, d.nama, IFNULL(h.harga_beli, 0)
+                FROM databarang d
+                LEFT JOIN harga h ON d.kode = h.kode
+                WHERE d.hapus = 0 AND d.aktif = 1
             """)
-            hasil = cur.fetchall()
+            rows = cur.fetchall()
 
-            for item in self.tree_pembelian.get_children():
-                self.tree_pembelian.delete(item)
-            for row in hasil:
-                self.tree_pembelian.insert("", "end", values=row)
+            self.map_barang = {}
+            daftar = []
+            for kode, nama, harga in rows:
+                daftar.append(f"{kode} - {nama}")
+                self.map_barang[kode] = (nama, float(harga or 0))
+
+            self.cmb_detail["values"] = daftar
 
         except Error as e:
-            messagebox.showerror("Error", f"Gagal memuat data pembelian: {e}")
+            messagebox.showerror("DB Error", str(e))
         finally:
             cur.close()
             konek.close()
+
+    def on_pilih_barang_detail(self, event=None):
+        try:
+            kode = self.var_kode_detail.get().split(" - ")[0]
+            nama, harga = self.map_barang.get(kode, ("", 0))
+            self.var_nama_detail.set(nama)
+            if harga > 0:
+                self.var_harga_detail.set(str(harga))
+            self.hitung_total_detail()
+        except:
+            pass
+
+    def hitung_total_detail(self, event=None):
+        try:
+            jml = int(self.var_jumlah_detail.get())
+            harga = float(self.var_harga_detail.get())
+            self.var_total_detail.set(str(jml * harga))
+        except:
+            self.var_total_detail.set("")
 
     def penjualan(self):
         self.clear_frame()
@@ -684,7 +870,7 @@ class Aplikasi5D:
         tk.Label(frame_jual, text="Pilih Barang").grid(row=2, column=0, padx=5, pady=5, sticky="w")
         self.cmb_kode_barang = ttk.Combobox(frame_jual, width=25, textvariable=self.var_kode_barang, state="readonly")
         self.cmb_kode_barang.grid(row=2, column=1, padx=5, pady=5)
-        self.load_barang_penjualan()  # panggil disini aman
+        self.load_barang_penjualan()
 
         tk.Label(frame_jual, text="Jumlah Jual").grid(row=3, column=0, padx=5, pady=5, sticky="w")
         tk.Entry(frame_jual, width=10, textvariable=self.var_jumlah_barang).grid(row=3, column=1, padx=5, pady=5, sticky="w")
@@ -692,9 +878,25 @@ class Aplikasi5D:
         tk.Label(frame_jual, text="Harga Jual (Rp)").grid(row=4, column=0, padx=5, pady=5, sticky="w")
         tk.Entry(frame_jual, width=15, textvariable=self.var_harga_jual).grid(row=4, column=1, padx=5, pady=5, sticky="w")
 
-        # Tombol
-        tk.Button(frame_jual, text="Simpan Penjualan", bg="#a8d08d", command=self.simpan_penjualan).grid(row=5, column=1, padx=5, pady=10, sticky="w")
-        tk.Button(frame_jual, text="Batal", bg="#f4b084", command=self.clear_frame).grid(row=5, column=1, padx=120, pady=10, sticky="w")
+        # === PERBAIKAN TOMBOL - Menggunakan Frame Terpisah ===
+        btn_frame = tk.Frame(frame_jual, bg="#fff")
+        btn_frame.grid(row=5, column=0, columnspan=2, pady=10)
+        
+        tk.Button(
+            btn_frame, 
+            text="Simpan Penjualan", 
+            width=15, 
+            bg="#a8d08d", 
+            command=self.simpan_penjualan
+        ).pack(side="left", padx=5)
+        
+        tk.Button(
+            btn_frame, 
+            text="Batal", 
+            width=12, 
+            bg="#f4b084", 
+            command=self.clear_frame
+        ).pack(side="left", padx=5)
 
         # === TABEL RIWAYAT PENJUALAN ===
         frame_table = tk.Frame(self.main_frame, bg="#fff")
