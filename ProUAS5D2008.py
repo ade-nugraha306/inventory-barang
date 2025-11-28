@@ -6,7 +6,9 @@ from hargaFunc import HargaFunc
 from pembelianFunc import PembelianFunc
 from penjualanFunc import PenjualanFunc
 from laporanFunc import LaporanFunc
-from exportToCsv import exportCsv
+from exportToCsv import ExportCsv
+from menuFunc import MenuFunc
+
 
 # Desain GUI
 class Aplikasi5D:
@@ -21,53 +23,13 @@ class Aplikasi5D:
         self.pembelians = PembelianFunc(self)
         self.penjualans = PenjualanFunc(self)
         self.laporans = LaporanFunc(self)
-        self.exports = exportCsv(self)
+        self.exports = ExportCsv(self)
+        self.menu = MenuFunc(self)
 
-        menubar = tk.Menu(self.root)
-
-        menu_databarang = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Data Barang", menu=menu_databarang)
-        menu_databarang.add_command(
-            label="Input Data Barang", command=self.input_barang
-        )
-
-        menu_stock = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Stock Barang", menu=menu_stock)
-        menu_stock.add_command(label="Cek Stock Barang", command=self.stock)
-
-        menu_harga = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Harga Barang", menu=menu_harga)
-        menu_harga.add_command(label="Set Harga Jual", command=self.harga_barang)
-
-        menu_pembelian = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Pembelian", menu=menu_pembelian)
-        menu_pembelian.add_command(
-            label="Transaksi Pembelian Barang", command=self.pembelian
-        )
-
-        menu_penjualan = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Penjualan", menu=menu_penjualan)
-        menu_penjualan.add_command(
-            label="Transaksi Penjualan Barang", command=self.penjualan
-        )
-
-        menu_laporan = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Laporan", menu=menu_laporan)
-        menu_laporan.add_command(label="Laporan", command=self.laporan)
-        menu_laporan.add_command(label="Pembelian", command=self.lapbeli)
-        menu_laporan.add_command(label="Penjualan", command=self.lapjual)
-        menu_laporan.add_command(label="Detail Beli", command=self.lapdetailbeli)
-        menu_laporan.add_command(label="Detail Jual", command=self.lapdetailjual)
-        menu_laporan.add_command(label="Inventory", command=self.inventori)
-
-        menu_exit = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="Exit", menu=menu_exit)
-        menu_exit.add_command(label="Exit", command=self.root.quit)
+        self.menu.setup_menu()
 
         self.main_frame = tk.Frame(self.root, bg="#fff")
         self.main_frame.pack(fill="both", expand=True)
-
-        self.root.config(menu=menubar)
 
         self.tampil_awal()
 
