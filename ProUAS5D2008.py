@@ -9,7 +9,6 @@ from laporanFunc import LaporanFunc
 from exportToCsv import ExportCsv
 from menuFunc import MenuFunc
 
-
 # Desain GUI
 class Aplikasi5D:
     def __init__(self, root):
@@ -69,6 +68,9 @@ class Aplikasi5D:
 
     def tampil_stock(self):
         self.stocks.tampil_stock()
+
+    def cari_stock(self):
+        self.stocks.cari_stock()
 
     def stock(self):
         self.stocks.stock()
