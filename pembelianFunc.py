@@ -11,14 +11,14 @@ class PembelianFunc:
         self.app.clear_frame()
 
         tk.Label(
-            self.main_frame,
+            self.app.main_frame,
             text="Transaksi Pembelian Barang",
             font=("Times New Roman", 18, "bold"),
             bg="#d9ead3"
         ).pack(pady=10, fill="x")
 
         # =============== MASTER FORM PEMBELIAN ===============
-        frame_master = tk.Frame(self.main_frame, bg="#fff", bd=2, relief="ridge")
+        frame_master = tk.Frame(self.app.main_frame, bg="#fff", bd=2, relief="ridge")
         frame_master.pack(padx=20, pady=10, fill="x")
 
         # Variabel master
@@ -47,7 +47,7 @@ class PembelianFunc:
         ).grid(row=3, column=1, padx=120, pady=10, sticky="w")
 
         # =============== DETAIL INPUT =================
-        self.frame_detail = tk.Frame(self.main_frame, bg="#fff", bd=2, relief="ridge")
+        self.frame_detail = tk.Frame(self.app.main_frame, bg="#fff", bd=2, relief="ridge")
         self.frame_detail.pack(padx=20, pady=10, fill="x")
 
         # Variabel detail
@@ -100,7 +100,7 @@ class PembelianFunc:
         ).grid(row=2, column=5, pady=10, sticky="w")
 
         # =============== TABEL PREVIEW DETAIL ===============
-        frame_table = tk.Frame(self.main_frame, bg="#fff")
+        frame_table = tk.Frame(self.app.main_frame, bg="#fff")
         frame_table.pack(fill="both", expand=True, padx=20, pady=10)
 
         kolom = ("faktur", "kode", "nama", "jumlah", "harga", "total")
@@ -111,7 +111,7 @@ class PembelianFunc:
         self.tree_detail.pack(fill="both", expand=True)
 
         # Tombol bawah tabel
-        btn_frame_bawah = tk.Frame(self.main_frame, bg="#fff")
+        btn_frame_bawah = tk.Frame(self.app.main_frame, bg="#fff")
         btn_frame_bawah.pack(fill="x", padx=20, pady=10)
 
         btn_hapus = tk.Button(

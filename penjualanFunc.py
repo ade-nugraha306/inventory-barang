@@ -83,9 +83,14 @@ class PenjualanFunc:
         ent_jumlah.bind("<KeyRelease>", self.hitung_total_jual)
 
         tk.Label(self.frame_detail_jual, text="Harga Jual").grid(row=1, column=2, padx=5, pady=5)
-        ent_harga = tk.Entry(self.frame_detail_jual, width=15, textvariable=self.var_harga_jual)
-        ent_harga.grid(row=1, column=3, padx=5, pady=5)
-        ent_harga.bind("<KeyRelease>", self.hitung_total_jual)
+        self.entry_harga_jual = tk.Entry(
+            self.frame_detail_jual,
+            width=15,
+            textvariable=self.var_harga_jual,
+            state="readonly"
+        )
+        self.entry_harga_jual.grid(row=1, column=3, padx=5, pady=5)
+
 
         tk.Label(self.frame_detail_jual, text="Total").grid(row=1, column=4, padx=5, pady=5)
         tk.Entry(self.frame_detail_jual, width=20,
@@ -140,6 +145,8 @@ class PenjualanFunc:
                 child.configure(state="normal")
 
         self.entry_nota_detail.configure(state="readonly")
+        self.entry_harga_jual.configure(state="readonly")
+
         self.var_nota_detail.set(self.var_nota_master.get())
         self.load_barang_penjualan()
 
