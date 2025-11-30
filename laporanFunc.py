@@ -2,10 +2,12 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from mysql.connector import Error
 from configDB import koneksi
+from exportToCsv import ExportCsv
 
 class LaporanFunc:
     def __init__(self, app):
         self.app = app
+        self.exports = ExportCsv(app)
 
     def laporan(self):
         self.app.clear_frame()
@@ -74,7 +76,7 @@ class LaporanFunc:
             self.app.main_frame,
             text="Export to CSV",
             bg="#b6d7a8",
-            command=lambda: self.export_to_csv(data, kolom, "laporan_penjualan.csv")
+            command=lambda: self.exports.export_to_csv(data, kolom, "laporan_penjualan.csv")
         ).pack(pady=10)
 
 
@@ -125,7 +127,7 @@ class LaporanFunc:
             self.app.main_frame,
             text="Export to CSV",
             bg="#b6d7a8",
-            command=lambda: self.export_to_csv(data, kolom, "laporan_pembelian.csv")
+            command=lambda: self.exports.export_to_csv(data, kolom, "laporan_pembelian.csv")
         ).pack(pady=10)
 
     def lapdetailjual(self):
@@ -179,7 +181,7 @@ class LaporanFunc:
             self.app.main_frame,
             text="Export to CSV",
             bg="#b6d7a8",
-            command=lambda: self.export_to_csv(data, kolom, "laporan_detail_penjualan.csv")
+            command=lambda: self.exports.export_to_csv(data, kolom, "laporan_detail_penjualan.csv")
         ).pack(pady=10)
 
 
@@ -222,7 +224,7 @@ class LaporanFunc:
             self.app.main_frame,
             text="Export to CSV",
             bg="#b6d7a8",
-            command=lambda: self.export_to_csv(data, kolom, "laporan_detail_pembelian.csv")
+            command=lambda: self.exports.export_to_csv(data, kolom, "laporan_detail_pembelian.csv")
         ).pack(pady=10)
 
     def inventori(self):
@@ -264,5 +266,5 @@ class LaporanFunc:
             self.app.main_frame,
             text="Export to CSV",
             bg="#b6d7a8",
-            command=lambda: self.export_to_csv(data, kolom, "inventori.csv")
+            command=lambda: self.exports.export_to_csv(data, kolom, "inventori.csv")
         ).pack(pady=10)
