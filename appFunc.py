@@ -146,12 +146,6 @@ class Aplikasi5D:
     def aktifkan_detail_penjualan(self):
         self.penjualans.aktifkan_detail_penjualan()
 
-    def load_barang_penjualan(self):
-        self.penjualans.load_barang_penjualan()
-
-    def on_pilih_barang_jual(self, event=None):
-        self.penjualans.on_pilih_barang_jual()
-
     def hitung_total_jual(self, event=None):
         self.penjualans.hitung_total_jual()
 
