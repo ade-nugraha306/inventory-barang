@@ -167,22 +167,31 @@ class PenjualanFunc:
 
     def enable_detail_form_penjualan(self):
         for child in self.frame_detail_jual.winfo_children():
-            if isinstance(child, tk.Entry):
-                child.configure(state="normal")
-            elif isinstance(child, ttk.Combobox):
-                child.configure(state="normal")
-            elif isinstance(child, tk.Button):
+
+            # Enable combobox & tombol
+            if isinstance(child, ttk.Combobox) or isinstance(child, tk.Button):
                 child.configure(state="normal")
 
-        # keep nota & harga as readonly after enabling
-        self.entry_nota_detail.configure(state="readonly")
-        self.entry_harga_jual.configure(state="readonly")
+            # Entry: selective readonly
+            elif isinstance(child, tk.Entry):
+                if child is self.entry_nama_jual:
+                    child.configure(state="readonly")
+                elif child is self.entry_nota_detail:
+                    child.configure(state="readonly")
+                elif child is self.entry_harga_jual:
+                    child.configure(state="readonly")
+                else:
+                    child.configure(state="normal")
 
-        self.entry_nama_jual.configure(state="readonly")
-
+        # Set nota dari master
         self.var_nota_detail.set(self.var_nota_master.get())
-        # initial load (no keyword)
-        self.search_barang_penjualan(keyword="")
+
+        # load awal (tanpa keyword)
+        self.search_barang_penjualan("")
+
+        # buka dropdown otomatis
+        self.cmb_jual.focus()
+        self.cmb_jual.event_generate("<Down>")
 
     def aktifkan_detail_penjualan(self):
         if not self.var_nota_master.get().strip():
@@ -293,7 +302,10 @@ class PenjualanFunc:
         current_text = self.var_display_kode.get()
         self.cmb_jual["values"] = daftar
         if daftar:
-            self.cmb_jual.event_generate("<Down>")
+            try:
+                self.cmb_jual.event_generate("<Down>")
+            except:
+                pass
 
         # keep dropdown open suggestion - ttk doesn't have direct open method consistently cross-platform
         # but we can set popup by event if user wants.
