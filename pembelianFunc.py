@@ -210,27 +210,16 @@ class PembelianFunc:
         # Disable detail form initially
         self.disable_detail_form()
 
-    # =====================================================
     # Event handlers untuk combobox
-    # =====================================================
-
     def on_combobox_focus(self, event=None):
-        """When combobox gets focus, load initial data if empty"""
         if not self.cmb_detail["values"]:
             self.search_barang_pembelian("")
 
     def on_combobox_click(self, event=None):
-        """When combobox is clicked, ensure dropdown is populated"""
         if not self.cmb_detail["values"]:
             self.search_barang_pembelian("")
 
-    def on_combobox_keyrelease(self, event=None):
-        """Debounced key release handler for combobox typing"""
-        # Ignore navigation keys
-        if event and hasattr(event, "keysym"):
-            if event.keysym in ["Up", "Down", "Left", "Right", "Return", "Tab"]:
-                return
-        
+    def on_combobox_keyrelease(self, event=None):        
         # Cancel previous scheduled search
         if self.search_after_id:
             try:
@@ -250,15 +239,8 @@ class PembelianFunc:
         self.search_after_id = None
         self.search_barang_pembelian(keyword)
 
-    # =====================================================
     # Search and load barang
-    # =====================================================
-
     def search_barang_pembelian(self, keyword=""):
-        """
-        Query DB for kode/nama matching keyword.
-        Updates combobox with results.
-        """
         konek = koneksi()
         if not konek:
             messagebox.showerror("Error", "Koneksi database gagal")
@@ -318,12 +300,8 @@ class PembelianFunc:
             except:
                 pass
 
-    # =====================================================
     # Handle item selection
-    # =====================================================
-
     def on_pilih_barang_detail(self, event=None):
-        """When user selects from combobox list"""
         if self.is_selecting:
             return
         
@@ -334,7 +312,7 @@ class PembelianFunc:
             
             if not kode:
                 # User typed a kode directly
-                typed = display.strip().split()[0]  # Get first word (kode)
+                typed = display.strip().split()[0]
                 if typed in self.map_barang:
                     kode = typed
 
@@ -346,7 +324,6 @@ class PembelianFunc:
             self.is_selecting = False
 
     def _set_selected_barang(self, kode, display=None):
-        """Fill fields based on selected kode"""
         if kode not in self.map_barang:
             return
         
@@ -370,18 +347,13 @@ class PembelianFunc:
             self.hitung_total_detail()
 
     def _clear_barang_fields(self):
-        """Clear all barang-related fields"""
         self.var_kode_detail.set("")
         self.var_nama_detail.set("")
         self.var_harga_detail.set("")
         self.var_total_detail.set("")
 
-    # =====================================================
     # Calculate total
-    # =====================================================
-
     def hitung_total_detail(self, event=None):
-        """Calculate total = jumlah * harga"""
         try:
             jumlah = int(self.var_jumlah_detail.get() or 0)
             harga = float(self.var_harga_detail.get() or 0)
@@ -390,12 +362,8 @@ class PembelianFunc:
         except ValueError:
             self.var_total_detail.set("")
 
-    # =====================================================
     # Add item to preview
-    # =====================================================
-
     def tambah_ke_preview(self):
-        """Add item to treeview preview"""
         faktur = self.var_faktur_detail.get().strip()
         kode = self.var_kode_detail.get().strip()
         nama = self.var_nama_detail.get().strip()
@@ -447,7 +415,6 @@ class PembelianFunc:
         self.cmb_detail.focus()
 
     def _clear_input_fields(self):
-        """Clear all input fields after adding item"""
         self.var_display_kode.set("")
         self.var_kode_detail.set("")
         self.var_nama_detail.set("")
@@ -455,12 +422,8 @@ class PembelianFunc:
         self.var_harga_detail.set("")
         self.var_total_detail.set("")
 
-    # =====================================================
     # Remove item from preview
-    # =====================================================
-
     def hapus_item_preview(self):
-        """Remove selected item from preview"""
         selected = self.tree_detail.selection()
         if not selected:
             messagebox.showwarning("Peringatan", "Pilih item yang akan dihapus!")
@@ -471,12 +434,8 @@ class PembelianFunc:
 
         self.update_grand_total()
 
-    # =====================================================
     # Calculate grand total
-    # =====================================================
-
     def update_grand_total(self):
-        """Calculate and update grand total"""
         total = 0.0
         for item in self.tree_detail.get_children():
             try:
@@ -487,18 +446,13 @@ class PembelianFunc:
         
         self.var_total_master.set(f"{total:.2f}")
 
-    # =====================================================
     # Enable/Disable forms
-    # =====================================================
-
     def disable_detail_form(self):
-        """Disable detail form"""
         for child in self.frame_detail.winfo_children():
             if isinstance(child, (tk.Entry, ttk.Combobox, tk.Button)):
                 child.configure(state="disabled")
 
     def enable_detail_form(self):
-        """Enable detail form"""
         for child in self.frame_detail.winfo_children():
 
             # Combo & tombol diaktifkan
@@ -522,10 +476,9 @@ class PembelianFunc:
         # Load initial barang + buka dropdown
         self.search_barang_pembelian("")
         self.cmb_detail.focus()
-        self.cmb_detail.event_generate("<Down>")
+        self.cmb_detail.after_idle(lambda: self.cmb_detail.event_generate("<Down>"))
 
     def aktifkan_detail(self):
-        """Activate detail form after faktur is created"""
         faktur = self.var_faktur_master.get().strip()
         tanggal = self.var_tanggal_master.get().strip()
 
@@ -547,12 +500,8 @@ class PembelianFunc:
 
         self.enable_detail_form()
 
-    # =====================================================
-    # Save transaction to database
-    # =====================================================
-
+    # Simpan transaksi 
     def simpan_transaksi(self):
-        """Save purchase transaction to database"""
         faktur = self.var_faktur_master.get().strip()
         tanggal = self.var_tanggal_master.get().strip()
         items = self.tree_detail.get_children()
