@@ -63,15 +63,14 @@ class PenjualanFunc:
         self.var_total_item_jual = tk.StringVar()
 
         tk.Label(self.frame_detail_jual, text="Nota").grid(row=0, column=0, padx=5)
-        self.entry_nama_jual = tk.Entry(
+        self.entry_nota_detail = tk.Entry(
             self.frame_detail_jual, width=20,
-            textvariable=self.var_nama_jual, state="readonly"
+            textvariable=self.var_nota_detail, state="readonly"
         )
-        self.entry_nama_jual.grid(row=0, column=5)
-
-        tk.Label(self.frame_detail_jual, text="Kode").grid(row=0, column=2, padx=5)
+        self.entry_nota_detail.grid(row=0, column=1)
         
         # Fitur search input
+        tk.Label(self.frame_detail_jual, text="Kode").grid(row=0, column=2, padx=5)
         self.cmb_jual = ttk.Combobox(
             self.frame_detail_jual, width=30,
             textvariable=self.var_display_kode,
@@ -84,11 +83,11 @@ class PenjualanFunc:
         self.cmb_jual.bind("<FocusIn>", self.on_combobox_focus)
 
         tk.Label(self.frame_detail_jual, text="Nama").grid(row=0, column=4, padx=5)
-        self.entry_nota_detail = tk.Entry(
+        self.entry_nama_jual = tk.Entry(
             self.frame_detail_jual, width=20,
-            textvariable=self.var_nota_detail, state="readonly"
+            textvariable=self.var_nama_jual, state="readonly"
         )
-        self.entry_nota_detail.grid(row=0, column=1)
+        self.entry_nama_jual.grid(row=0, column=5)
 
         tk.Label(self.frame_detail_jual, text="Jumlah").grid(row=1, column=0, padx=5)
         ent_jumlah = tk.Entry(self.frame_detail_jual, width=10, textvariable=self.var_jumlah_jual)
@@ -103,14 +102,16 @@ class PenjualanFunc:
         self.entry_harga_jual.grid(row=1, column=3)
 
         tk.Label(self.frame_detail_jual, text="Total").grid(row=1, column=4, padx=5)
-        self.entry_nama_jual = tk.Entry(
+        self.entry_total_item = tk.Entry(
             self.frame_detail_jual, width=20,
-            textvariable=self.var_nama_jual, state="readonly"
+            textvariable=self.var_total_item_jual, state="readonly"
         )
-        self.entry_nama_jual.grid(row=0, column=5)
+        self.entry_total_item.grid(row=1, column=5)
 
-        tk.Button(self.frame_detail_jual, text="Tambah Item", width=12, bg="#a8d08d",
-                  command=self.tambah_ke_preview_jual).grid(row=2, column=5, pady=10, sticky="w")
+        tk.Button(
+            self.frame_detail_jual, text="Tambah Item",
+            width=12, bg="#a8d08d", command=self.tambah_ke_preview_jual
+        ).grid(row=2, column=5, pady=10, sticky="w")
 
         # ------------------- Tabel Preview -------------------
         frame_table = tk.Frame(self.app.main_frame, bg="#fff")
@@ -155,7 +156,8 @@ class PenjualanFunc:
         # Auto-focus + open popup pertama
         if not self.escape_pressed:
             self.cmb_jual.focus()
-            self.cmb_jual.event_generate("<Down>")
+            self.search_barang_penjualan("")
+            self.cmb_jual.after(100, lambda: self.cmb_jual.event_generate("<Down>"))
 
         self.var_nota_detail.set(self.var_nota_master.get())
         self.search_barang_penjualan("")
