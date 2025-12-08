@@ -153,21 +153,11 @@ class PenjualanFunc:
                 else:
                     child.configure(state="normal")
 
-        # Set nomor nota detail
-        self.var_nota_detail.set(self.var_nota_master.get())
-
-        # Reset state
-        self.escape_pressed = False
-        self.user_typing = False
-
-        # Fokus ke combobox
-        self.cmb_jual.focus()
-
-        # Jalankan search awal
-        self.search_barang_penjualan("")
-
-        # BUKA DROPDOWN setelah UI selesai render
-        self.cmb_jual.after_idle(lambda: self.cmb_jual.event_generate("<Down>"))
+        # Auto-focus + open popup pertama
+        if not self.escape_pressed:
+            self.cmb_jual.focus()
+            self.search_barang_penjualan("")
+            self.cmb_jual.after(100, lambda: self.cmb_jual.event_generate("<Down>"))
 
         self.var_nota_detail.set(self.var_nota_master.get())
         self.search_barang_penjualan("")
