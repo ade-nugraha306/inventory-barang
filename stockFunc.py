@@ -12,6 +12,284 @@ class StockFunc:
         self.halaman = 1
         self.total_halaman = 1
 
+        self.bin_limit = 10
+        self.bin_halaman = 1
+        self.bin_total_halaman = 1
+        
+    def hapus_barang(self):
+        # ambil row yang dipilih
+        selected_item = self.tree_stock.selection()
+        if not selected_item:
+            messagebox.showerror("Error", "Pilih barang yang ingin dihapus!")
+            return
+
+        # row → values → kode
+        data = self.tree_stock.item(selected_item)["values"]
+        kode = data[0]
+
+        konfirmasi = messagebox.askyesno(
+            "Konfirmasi Hapus",
+            f"Yakin ingin menghapus barang '{kode}'?\n"
+            "Barang tidak akan hilang dari database, hanya menjadi non-aktif (soft delete)."
+        )
+
+        if not konfirmasi:
+            return
+
+        konek = koneksi()
+        try:
+            cur = konek.cursor()
+            cur.execute("""
+                UPDATE databarang
+                SET aktif = 0, hapus = 1
+                WHERE kode = %s
+            """, (kode,))
+            konek.commit()
+
+            messagebox.showinfo("Berhasil", f"Barang '{kode}' berhasil dihapus.")
+
+            # reload tampilan
+            self.tampil_stock()
+
+        except Error as e:
+            messagebox.showerror("Gagal Menghapus", f"DB Error: {e}")
+
+        finally:
+            konek.close()
+
+    def recycle_bin(self):
+        self.app.clear_frame()
+
+        tk.Label(
+            self.app.main_frame,
+            text="Recycle Bin Barang (Soft Deleted)",
+            font=("Times New Roman", 16, "bold"),
+            bg="#ffcccc"
+        ).pack(pady=10, fill="x")
+
+        # Search bar
+        frame_search = tk.Frame(self.app.main_frame, bg="#ffcccc")
+        frame_search.pack()
+
+        tk.Label(frame_search, text="Cari:", font=("Arial", 11), bg="#ffcccc")\
+            .pack(side="left", padx=5)
+
+        self.entry_bin_cari = tk.Entry(frame_search, width=30)
+        self.entry_bin_cari.pack(side="left", padx=5)
+
+        tk.Button(frame_search, text="Cari", bg="orange", command=self.cari_bin)\
+            .pack(side="left", padx=5)
+
+        tk.Button(frame_search, text="Reset", bg="lightgreen",
+                  command=lambda: [self.reset_bin_search()])\
+            .pack(side="left", padx=5)
+
+        # Table
+        frame_table = tk.Frame(self.app.main_frame, bg="#fff")
+        frame_table.pack(fill="both", expand=True, padx=20, pady=10)
+
+        kolom = ("kode", "nama", "satuan")
+        self.tree_bin = ttk.Treeview(frame_table, columns=kolom, show="headings")
+
+        for col, title in zip(kolom, ["Kode Barang", "Nama Barang", "Satuan"]):
+            self.tree_bin.heading(col, text=title)
+
+        self.tree_bin.pack(fill="both", expand=True)
+
+        # Pagination Recycle Bin
+        frame_page = tk.Frame(self.app.main_frame, bg="#fff")
+        frame_page.pack(pady=10)
+
+        tk.Button(frame_page, text="<< Prev", width=10, command=self.prev_bin_page)\
+            .pack(side="left", padx=5)
+
+        self.lbl_bin_page = tk.Label(frame_page, text="Page 1 of 1", bg="#fff")
+        self.lbl_bin_page.pack(side="left", padx=10)
+
+        tk.Button(frame_page, text="Next >>", width=10, command=self.next_bin_page)\
+            .pack(side="left", padx=5)
+
+        # Buttons
+        frame_btn = tk.Frame(self.app.main_frame, bg="#fff")
+        frame_btn.pack(pady=10)
+
+        tk.Button(frame_btn, text="Restore", width=12, bg="lightblue",
+                  command=self.restore_barang).pack(side="left", padx=5)
+
+        tk.Button(frame_btn, text="Hapus Permanen", width=15, bg="red", fg="white",
+                  command=self.hapus_permanen).pack(side="left", padx=5)
+
+        tk.Button(frame_btn, text="Kembali", width=12, bg="lightgray",
+                  command=self.stock).pack(side="left", padx=5)
+
+        # Init
+        self.bin_keyword = ""
+        self.bin_halaman = 1
+        self.hitung_total_halaman_bin()
+        self.load_recycle_bin()
+
+
+    def load_recycle_bin(self):
+        konek = koneksi()
+        cur = konek.cursor()
+
+        cur.execute("""
+            SELECT kode, nama, satuan
+            FROM databarang
+            WHERE aktif = 0 AND hapus = 1
+        """)
+
+        hasil = cur.fetchall()
+        konek.close()
+
+        self.tree_bin.delete(*self.tree_bin.get_children())
+        for row in hasil:
+            self.tree_bin.insert("", "end", values=row)
+
+    def restore_barang(self):
+        selected = self.tree_bin.selection()
+        if not selected:
+            messagebox.showerror("Error", "Pilih barang yang ingin direstore!")
+            return
+
+        data = self.tree_bin.item(selected)["values"]
+        kode = data[0]
+
+        konek = koneksi()
+        cur = konek.cursor()
+
+        try:
+            cur.execute("""
+                UPDATE databarang
+                SET aktif = 1, hapus = 0
+                WHERE kode = %s
+            """, (kode,))
+            konek.commit()
+
+            messagebox.showinfo("Berhasil", f"Barang '{kode}' berhasil direstore.")
+            self.load_recycle_bin()   # Refresh recycle bin
+
+        except Error as e:
+            messagebox.showerror("Gagal Restore", f"DB Error: {e}")
+
+        finally:
+            konek.close()
+
+    def hapus_permanen(self):
+        selected = self.tree_bin.selection()
+        if not selected:
+            messagebox.showerror("Error", "Pilih barang yang ingin dihapus permanen!")
+            return
+
+        data = self.tree_bin.item(selected)["values"]
+        kode = data[0]
+
+        konfirm = messagebox.askyesno(
+            "Hapus Permanen",
+            f"Barang '{kode}' akan DIHAPUS PERMANEN.\n"
+            "Data stok, harga, dan detail transaksi akan ikut hilang.\n\n"
+            "Lanjutkan?"
+        )
+
+        if not konfirm:
+            return
+
+        konek = koneksi()
+        cur = konek.cursor()
+
+        try:
+            cur.execute("DELETE FROM databarang WHERE kode = %s", (kode,))
+            konek.commit()
+
+            messagebox.showinfo("Berhasil", f"Barang '{kode}' berhasil dihapus permanen.")
+            self.load_recycle_bin()
+
+        except Error as e:
+            messagebox.showerror("Gagal Delete", f"DB Error: {e}")
+
+        finally:
+            konek.close()
+
+    def hitung_total_halaman_bin(self, keyword=""):
+        konek = koneksi()
+        cur = konek.cursor()
+
+        sql = """
+            SELECT COUNT(*)
+            FROM databarang
+            WHERE aktif = 0 AND hapus = 1
+        """
+        params = []
+
+        if keyword:
+            sql += " AND (kode LIKE %s OR nama LIKE %s)"
+            params.extend([f"%{keyword}%", f"%{keyword}%"])
+
+        cur.execute(sql, params)
+        total = cur.fetchone()[0]
+
+        konek.close()
+
+        self.bin_total_halaman = max(1, (total + self.bin_limit - 1) // self.bin_limit)
+
+    def load_recycle_bin(self, keyword=""):
+        offset = (self.bin_halaman - 1) * self.bin_limit
+
+        konek = koneksi()
+        cur = konek.cursor()
+
+        sql = """
+            SELECT kode, nama, satuan
+            FROM databarang
+            WHERE aktif = 0 AND hapus = 1
+        """
+        params = []
+
+        if keyword:
+            sql += " AND (kode LIKE %s OR nama LIKE %s)"
+            params.extend([f"%{keyword}%", f"%{keyword}%"])
+
+        sql += f" LIMIT {self.bin_limit} OFFSET {offset}"
+
+        cur.execute(sql, params)
+        hasil = cur.fetchall()
+        konek.close()
+
+        # update table
+        self.tree_bin.delete(*self.tree_bin.get_children())
+        for row in hasil:
+            self.tree_bin.insert("", "end", values=row)
+
+        # update label halaman
+        self.lbl_bin_page.config(
+            text=f"Page {self.bin_halaman} of {self.bin_total_halaman}"
+        )
+
+    def next_bin_page(self):
+        if self.bin_halaman < self.bin_total_halaman:
+            self.bin_halaman += 1
+            self.load_recycle_bin(self.bin_keyword)
+
+    def prev_bin_page(self):
+        if self.bin_halaman > 1:
+            self.bin_halaman -= 1
+            self.load_recycle_bin(self.bin_keyword)
+
+    def cari_bin(self):
+        keyword = self.entry_bin_cari.get().strip()
+        self.bin_keyword = keyword
+
+        self.bin_halaman = 1
+        self.hitung_total_halaman_bin(keyword)
+        self.load_recycle_bin(keyword)
+
+    def reset_bin_search(self):
+        self.entry_bin_cari.delete(0, tk.END)
+        self.bin_keyword = ""
+        self.bin_halaman = 1
+        self.hitung_total_halaman_bin()
+        self.load_recycle_bin()
+
     def hitung_total_halaman(self):
         konek = koneksi()
         cur = konek.cursor()
@@ -247,6 +525,28 @@ class StockFunc:
 
         tk.Button(frame_page, text="Next >>", width=10, command=self.next_page)\
             .pack(side="left", padx=5)
+        
+        # tombol hapus
+        frame_hapus = tk.Frame(self.app.main_frame, bg="#fff")
+        frame_hapus.pack(pady=10)
+
+        tk.Button(
+            frame_hapus,
+            text="Hapus Barang",
+            width=15,
+            bg="red",
+            fg="white",
+            command=self.hapus_barang
+        ).pack()
+
+        tk.Button(
+            frame_hapus,
+            text="Recycle Bin",
+            width=15,
+            bg="#888",
+            fg="white",
+            command=self.recycle_bin
+        ).pack(pady=5)
 
         # Muat halaman 1
         self.tampil_stock()
