@@ -313,7 +313,8 @@ class HargaFunc:
                 cur.execute("INSERT INTO harga(kode, harga_jual, harga_beli) VALUES (%s, %s, 0)", (kode, harga_jual))
             konek.commit()
             messagebox.showinfo("Success!", f"Harga jual untuk {kode} Berhasil Disimpan!")
-            self.load_data_harga()
+            self.hitung_total_halaman()
+            self.tampil_data_harga_paged()
         except Error as e:
             messagebox.showerror("Error!", f"Gagal menyimpan harga: {e}")
         finally:
