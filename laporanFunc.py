@@ -192,7 +192,7 @@ class LaporanFunc:
         frame = tk.Frame(self.app.main_frame, bg="#fff")
         frame.pack(fill="both", expand=True, padx=20, pady=10)
 
-        kolom = ("faktur", "tanggal", "kode", "jumlah", "harga_beli", "total_harga")
+        kolom = ("faktur", "tanggal", "kode", "nama", "jumlah", "harga_beli", "total_harga")
         tree = ttk.Treeview(frame, columns=kolom, show="headings")
         for k in kolom:
             tree.heading(k, text=k.capitalize())
